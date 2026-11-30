@@ -3,6 +3,7 @@
 # 深淵遠征 · Cool Roguelike
 
 [![GitHub Release](https://img.shields.io/github/v/release/Superboy234/cool-roguelike)](https://github.com/Superboy234/cool-roguelike/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![Rich TUI](https://img.shields.io/badge/UI-Rich%20TUI-1F6FEB)
 ![Platform Windows](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D6)
@@ -21,6 +22,7 @@
 - [開發、測試與 Windows 打包](#開發測試與-windows-打包)
 - [常見問題（FAQ）](#常見問題faq)
 - [延伸閱讀與開發文件](#延伸閱讀與開發文件)
+- [授權條款](#授權條款)
 
 ## 遊戲特色
 
@@ -205,3 +207,7 @@ QTE 即時輸入後端需要真正的互動式終端（TTY）以偵測單鍵輸�
 - [完整架構契約與開發指引（docs/PROJECT_GUIDE.md）](docs/PROJECT_GUIDE.md)
 - [貢獻與程式規範（AGENTS.md）](AGENTS.md)
 - [Agent 交接規劃提示詞（docs/AGENT_HANDOFF.md）](docs/AGENT_HANDOFF.md)
+
+## 授權條款
+
+本專案採用 [MIT License](LICENSE) 授權發布。

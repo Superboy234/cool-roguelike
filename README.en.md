@@ -3,6 +3,7 @@
 # Abyss Expedition · Cool Roguelike
 
 [![GitHub Release](https://img.shields.io/github/v/release/Superboy234/cool-roguelike)](https://github.com/Superboy234/cool-roguelike/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![Rich TUI](https://img.shields.io/badge/UI-Rich%20TUI-1F6FEB)
 ![Platform Windows](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D6)
@@ -21,6 +22,7 @@ A terminal-based **Python Roguelike** (`深淵遠征 · Cool Roguelike`) with a 
 - [Development, Testing & Windows Packaging](#development-testing--windows-packaging)
 - [FAQ](#faq)
 - [Further Documentation](#further-documentation)
+- [License](#license)
 
 ## Features
 
@@ -205,3 +207,7 @@ Extract the new release to a writable folder rather than running inside the ZIP 
 - [Architecture & Engine Contracts (Traditional Chinese) — docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md)
 - [Contribution Guidelines — AGENTS.md](AGENTS.md)
 - [Agent Handoff Prompt — docs/AGENT_HANDOFF.md](docs/AGENT_HANDOFF.md)
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
