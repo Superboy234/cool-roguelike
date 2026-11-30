@@ -1,0 +1,55 @@
+# 深淵遠征 · Cool Roguelike
+
+以繁體中文終端介面操作的 Python Roguelike：探索隨機地城、掌握 QTE 時機，透過跨局成長挑戰 100 層。
+
+## 特色
+
+- 隨機路線、八種事件、營火、寶箱、商店與首領。
+- 回合戰鬥搭配即時 QTE、技能、元素、狀態效果與遺物。
+- 多種職業、裝備詞綴、升級選擇與永久成長。
+- 獨立存檔槽、種子、路線紀錄及存檔失敗重試。
+- 可無終端執行的戰鬥與探索引擎，介面透過行動、事件及請求交換資料。
+
+## 開始遊玩
+
+需要 Python 3.10 以上。Windows 請使用 PowerShell 或 Windows Terminal，QTE 需要互動終端。
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe main.py --slot demo --seed 42
+```
+
+macOS／Linux 可用 `.venv/bin/python` 執行相同指令；POSIX 即時輸入後端尚未實機驗證。
+
+選路時輸入數字，或使用 `M` 查看角色、`P` 喝藥水、`H` 查看紀錄、`?` 查看說明、`Q` 撤退。戰鬥中的 `A/S/D/H/I/R` 分別為攻擊、技能、防禦、藥水、分析及逃跑；部分遭遇不可逃跑。QTE 使用 Enter。
+
+```powershell
+python main.py --help
+python main.py --slot another --save-dir saves --debug
+```
+
+種子須配合同樣選擇與 QTE 結果才能重播。個人資料位於 `saves/`，不包含在原始碼包中。進行中的探索尚不支援中途存檔續玩。
+
+## 開發與驗證
+
+```powershell
+python -X utf8 -m unittest discover -s tests -q
+python -m compileall -q -l .
+python -m compileall -q roguelike tests
+python -X utf8 tests/manual_combat.py full
+```
+
+目前有 82 項測試；最後一條指令會啟動使用臨時存檔的互動驗證流程。Windows 已實際驗證 QTE、戰鬥、探索、獎勵、商店與結算。
+
+## 架構
+
+| 目錄 | 責任 |
+| --- | --- |
+| `roguelike/domain/` | 角色、戰鬥、探索、房間、事件與獎勵規則 |
+| `roguelike/application/` | 單局生命週期與結算 |
+| `roguelike/infrastructure/` | JSON 存檔、QTE 即時輸入與亂數範圍 |
+| `roguelike/ui/` | 終端選擇、顯示及事件文字 |
+| `tests/` | 回歸、整合與手動驗證入口 |
+
+完整契約與限制請參閱 [專案指引](docs/PROJECT_GUIDE.md)，貢獻規範見 [AGENTS.md](AGENTS.md)。
