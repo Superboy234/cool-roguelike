@@ -36,7 +36,7 @@ def render_status(console: Console, state: RunState) -> None:
     text.append("━" * filled + "─" * (width - filled), style=color)
     text.append(f"  HP {player.hp}/{player.max_hp}\n", style=color)
     text.append(f"攻擊 {player.atk}  防禦 {player.defense}  藥水 {player.potions}\n")
-    text.append(f"金幣 {player.gold}  擊殺 {state.kills}  種子 {state.seed}", style="yellow")
+    text.append(f"金幣 {player.gold}  擊殺 {state.total_kills}  種子 {state.seed}", style="yellow")
     console.print(Panel(text, title=f"地城 {state.floor}/{FINAL_FLOOR} 層 · 路段 {state.step}/{STEPS_PER_FLOOR}",
                         border_style="cyan", box=box.ROUNDED))
 
@@ -50,7 +50,7 @@ def render_routes(console: Console, options: list[RoomType]) -> None:
         name, color, hint = ROOM_LABELS[room]
         table.add_row(str(index), Text(name, style=color), hint)
     console.print(table)
-    console.print("[dim]數字／Enter 選路 · M 角色 · P 藥水 · H 紀錄 · Q 撤退 · ? 說明[/dim]")
+    console.print("[dim]數字／Enter 選路 · M 角色 · P 藥水 · H 紀錄 · S 暫存離開 · Q 撤退 · ? 說明[/dim]")
 
 
 def render_history(console: Console, state: RunState) -> None:
@@ -75,8 +75,9 @@ def auxiliary_command(command: str, state: RunState, console: Console) -> bool:
         render_history(console, state)
     elif command == "?":
         console.print(Panel(
-            "Enter：沿用上次路線（預設 1）\nM：角色與裝備  P：使用一瓶藥水\n"
-            "H：本局路線紀錄  Q：確認後撤退結算\n"
+            "Enter：沿用上次路線（預設 1）\nM：角色與裝備（可開物品欄換裝）  P：使用一瓶藥水\n"
+            "H：本局路線紀錄  S：保存檢查點暫離（下次可續玩）\n"
+            "Q：確認後撤退結算\n"
             "每 5 層有首領，目標為第 100 層。\n"
             "種子重現隨機起點；操作選擇與 QTE 表現也會影響結果。",
             title="探索指南", border_style="blue"))
@@ -87,5 +88,21 @@ def auxiliary_command(command: str, state: RunState, console: Console) -> bool:
 
 def explore_floor(state: RunState, console: Console) -> str:
     from roguelike.ui.exploration_driver import drive
-    return drive(state.exploration.floor(state.floor, STEPS_PER_FLOOR, FINAL_FLOOR),
-                 state.player, console, state=state)
+    resume_floor_end = state.checkpoint_phase == "floor_end"
+    start_step = max(1, state.step) if state.step else 1
+    initial_options = list(state.pending_options) if (not resume_floor_end and state.pending_options) else None
+    state.pending_options = []
+    state.checkpoint_phase = "route"
+    return drive(
+        state.exploration.floor(
+            state.floor,
+            STEPS_PER_FLOOR,
+            FINAL_FLOOR,
+            start_step=start_step,
+            initial_options=initial_options,
+            resume_floor_end=resume_floor_end,
+        ),
+        state.player,
+        console,
+        state=state,
+    )

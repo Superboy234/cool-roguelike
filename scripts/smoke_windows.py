@@ -39,7 +39,21 @@ def main():
         custom = root / "custom-saves"
         run(["--seed", "42", "--slot", "custom", "--save-dir", str(custom)], "\n測試者\n1\nq\ny\n")
         assert json.loads((custom / "profile_custom.json").read_text(encoding="utf-8"))["stats"]["total_runs"] == 1
-        print("PASS: EXE-only startup, UTF-8, default saves beside EXE, reload, custom slot/path; no Python on PATH")
+        # Verify mid-run suspend checkpoint -> restart EXE -> resume -> M->I inventory -> retreat settlement.
+        suspended = run(["--seed", "42", "--slot", "resume_test"], "\n續玩者\n1\ns\ny\n")
+        assert "遠征已暫存" in suspended
+        ckpt = app / "saves/run_resume_test.json"
+        assert ckpt.exists()
+        assert not (app / "saves/profile_resume_test.json").exists()
+        resumed = run(["--slot", "resume_test"], "\nm\ni\n\n\nq\ny\n")
+        assert "偵測到未完成的遠征檢查點" in resumed
+        assert "物品欄與裝備管理" in resumed
+        assert "進度已儲存" in resumed
+        assert not ckpt.exists()
+        resume_profile = json.loads((app / "saves/profile_resume_test.json").read_text(encoding="utf-8"))
+        assert resume_profile["stats"]["total_runs"] == 1
+        assert resume_profile["stats"]["total_retreats"] == 1
+        print("PASS: EXE-only startup, UTF-8, default saves beside EXE, reload, custom slot/path, checkpoint suspend/resume & inventory; no Python on PATH")
         print("SHA256", hashlib.sha256(source.read_bytes()).hexdigest())
 
 

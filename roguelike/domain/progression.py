@@ -48,6 +48,7 @@ class PlayerStats:
     total_runs: int = 0
     total_deaths: int = 0
     total_victories: int = 0
+    total_retreats: int = 0
     total_kills: int = 0
     max_floor: int = 0
     
@@ -75,6 +76,25 @@ class PermanentUpgrades:
     potions: int = 0
     talent_choices: int = 4
 
+RELIC_NAMES: Dict[str, str] = {
+    "lucky_charm": "幸運護符",
+    "iron_heart": "鐵壁之心",
+    "soul_collector": "靈魂收集器",
+    "ancient_tome": "古老法典",
+    "assassin_mark": "刺客印記",
+    # --- 新增 10 個全新創意遺物 ---
+    "vampire_tooth": "嗜血之牙",
+    "golden_touch": "邁達斯之手",
+    "swift_boots": "疾風靴",
+    "exp_book": "學者卷軸",
+    "thorn_armor": "荊棘內甲",
+    "crit_lens": "致命透鏡",
+    "lucky_clover": "四葉草",
+    "phoenix_feather": "鳳凰羽毛",
+    "start_gold": "傳家寶袋",
+    "potion_belt": "煉金腰帶",
+}
+
 @dataclass
 class RelicData:
     id: str
@@ -83,23 +103,7 @@ class RelicData:
     
     @property
     def name(self) -> str:
-        names = {
-            "lucky_charm": "幸運護符",
-            "iron_heart": "鐵壁之心",
-            "soul_collector": "靈魂收集器",
-            # --- 新增 10 個全新創意遺物 ---
-            "vampire_tooth": "嗜血之牙",
-            "golden_touch": "邁達斯之手",
-            "swift_boots": "疾風靴",
-            "exp_book": "學者卷軸",
-            "thorn_armor": "荊棘內甲",
-            "crit_lens": "致命透鏡",
-            "lucky_clover": "四葉草",
-            "phoenix_feather": "鳳凰羽毛",
-            "start_gold": "傳家寶袋",
-            "potion_belt": "煉金腰帶"
-        }
-        return names.get(self.id, self.id)
+        return RELIC_NAMES.get(self.id, self.id)
 
 @dataclass
 class AchievementData:
@@ -127,6 +131,8 @@ class RunResult:
     lucky_hits: int = 0
     elem_advantage: int = 0
     elem_disadvantage: int = 0
+    # 區分第 100 層真通關與平安撤退；未指定時相容舊契約 (not died)
+    victory: Optional[bool] = None
 
 # ==========================================
 # 3. 核心存檔模型 (Main Profile)
@@ -228,10 +234,13 @@ class Profile:
         self.stats.total_kills += result.kills
         self.stats.max_floor = max(self.stats.max_floor, result.floor_reached)
 
+        is_victory = (not result.died) if result.victory is None else bool(result.victory and not result.died)
         if result.died:
             self.stats.total_deaths += 1
-        else:
+        elif is_victory:
             self.stats.total_victories += 1
+        else:
+            self.stats.total_retreats += 1
 
         self.soul += self.calculate_souls_earned(result)
         

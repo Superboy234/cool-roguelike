@@ -24,31 +24,37 @@ class ExplorationEngine(RoomRules, EventRules, RewardRules):
         self.rng = rng if rng is not None else random.Random()
         self.completed_rooms = 0
         self.kills = 0
+        self.unreported_kills = 0
+        self._active_room_kills = 0
         self._busy = False
 
     def routes(self, floor, step, steps_per_floor=4):
         return generate_step_options(floor, step, steps_per_floor, rng=self.rng)
 
-    def floor(self, floor, steps=4, final_floor=100):
-        for step in range(1, steps + 1):
-            options = self.routes(floor, step, steps)
-            while True:
-                choice = yield RouteChoice(floor, step, options)
-                if choice == "quit":
-                    return "quit"
-                if type(choice) is int and 0 <= choice < len(options):
-                    break
-            room = options[choice]
-            status, kills = yield from self.enter(room, floor)
-            yield RoomResolved(floor, step, room, kills)
-            if status == "dead" or not self.player.is_alive():
-                return "dead"
-        if floor >= final_floor:
-            return "complete"
-        yield from self.finish_floor()
+    def floor(self, floor, steps=4, final_floor=100, start_step=1, initial_options=None, resume_floor_end=False):
+        if not resume_floor_end:
+            for step in range(start_step, steps + 1):
+                if step == start_step and initial_options:
+                    options = list(initial_options)
+                else:
+                    options = self.routes(floor, step, steps)
+                while True:
+                    choice = yield RouteChoice(floor, step, options)
+                    if choice in ("quit", "suspend"):
+                        return choice
+                    if type(choice) is int and 0 <= choice < len(options):
+                        break
+                room = options[choice]
+                status, kills = yield from self.enter(room, floor)
+                yield RoomResolved(floor, step, room, kills)
+                if status == "dead" or not self.player.is_alive():
+                    return "dead"
+            if floor >= final_floor:
+                return "complete"
+            yield from self.finish_floor()
         while True:
             choice = yield FloorChoice(floor)
-            if choice in ("complete", "quit"):
+            if choice in ("complete", "quit", "suspend"):
                 return choice
 
     def enter(self, room, floor):
@@ -57,11 +63,17 @@ class ExplorationEngine(RoomRules, EventRules, RewardRules):
         if not self.player.is_alive():
             return "dead", 0
         self._busy = True
+        self._active_room_kills = 0
         try:
             result = yield from self.handle_room(room, self.player, floor)
             self.completed_rooms += 1
             self.kills += result[1]
+            self._active_room_kills = 0
             return result
+        except BaseException:
+            self.unreported_kills += self._active_room_kills
+            self._active_room_kills = 0
+            raise
         finally:
             self._busy = False
 
@@ -73,6 +85,7 @@ class ExplorationEngine(RoomRules, EventRules, RewardRules):
                 raise ValueError("Battle must finish before exploration resumes")
             return result
         finally:
+            self._active_room_kills += sum(1 for e in enemies if not e.is_alive())
             engine.close()
 
     def survive(self, player):

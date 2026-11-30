@@ -28,3 +28,7 @@ class Player(PlayerData):
         healed = super().use_potion()
         potion_used(self, healed)
         return healed
+
+    def open_inventory_menu(self):
+        from roguelike.ui.player import open_inventory_menu
+        open_inventory_menu(self)

@@ -17,8 +17,11 @@ GitHub：https://github.com/Superboy234/cool-roguelike （私人倉庫，使用�
 - 同一局注入共用 Random，涵蓋探索、工廠、成長、戰鬥及 QTE。
 - 結算只計算一次，存檔失敗重試同一結果；損壞存檔明確報錯。
 - Windows 即時 QTE 輸入、連打、逾時與 Ctrl+C 後恢復輸入已實測。
-- 82 項回歸／整合測試；最近探索階段只新增三個整合測試。
-- 原始碼已發布 v0.1.0；Windows x64 可攜版為 v0.1.1，請以 GitHub Release 實際資產確認。
+- 安全檢查點中途存檔與續玩（`saves/run_<slot>.json`，RouteChoice／FloorChoice 雙安全邊界，含 `rng.getstate()` 確定性還原與損壞檔保護，完全沿用 `ExplorationEngine` 與 v3 `profile_<slot>.json` 相容）。
+- 房間完成前中斷可透過 `ExplorationEngine.unreported_kills` 保留該房已發生擊殺且不重複計入；區分第 100 層真通關與撤退（新增向後相容的 `total_retreats`）。
+- 修復 `M -> I` 物品欄崩潰，補齊互動背包比較與手動換裝（`roguelike/ui/player.py`）、統一遺物中文名稱顯示，並修正 Python 3.11+ 下 `Slot`/`Tier` Enum 的字串格式化。
+- 86 項回歸／整合測試；本階段新增 4 項關鍵整合測試（`tests/test_run_checkpoints.py`）。
+- 原始碼已發布 v0.1.0；Windows x64 可攜版為 v0.1.1（本機已完成方案 1 升級並待主人確認後決定是否提交／發布）。
 
 Windows 打包：
 - windows_entry.py 為 PyInstaller 主控台入口，預設存檔在 EXE 旁的 saves/。
@@ -30,11 +33,10 @@ Windows 打包：
 - EXE 已在無 Python PATH、不同工作目錄驗證啟動／讀寫存檔，並以真實 Windows PTY 完成 QTE 戰鬥、升級、獎勵及撤退結算；無參數啟動的結束等待也已驗證。
 
 目前限制：
-- 探索 generator 不能序列化，中斷不會回滾房間內已發生的數值變更；尚無中途存檔續玩。
-- 部分探索 Notice 使用位置參數，之後可改成更明確的語意欄位。
-- 房間完成前中斷，尚未回報的擊殺不會加入探索紀錄。
+- 單局檢查點採選路前／層末安全邊界儲存，房間進行中（例如戰鬥回合內）不支援中斷後回溯該房內進度。
+- 部分舊探索 Notice 仍使用位置參數，事件選項文案尚未完全移出 domain，之後可隨方案 2／3 逐步語意化。
 - POSIX QTE 後端尚未實機驗證；Windows 二進位未做程式碼簽章。
-- 角色與技能目錄仍有既有繁體中文內容，但引擎不應匯入 Rich 或呼叫 input/print。
+- 裝備強化／分解／套裝／元素武器、職業成長率與 `ancient_tome`、敵人意圖與防禦彈反 QTE 尚待方案 2／3 接通。
 
 請依據現況提出 3 個有先後順序的下一階段選項，分別說明玩家收益、影響模組、風險與驗收方式，推薦其中一個。優先考慮穩定性、可維護性與遊玩體驗；不要為了重構再造一套平行引擎。保持存檔相容，平衡變更與結構變更分開，測試集中於關鍵整合流程。規劃後等待我選方向。
 

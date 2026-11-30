@@ -65,11 +65,18 @@ def drive(operation, player, console=None, state=None):
                 if state is None:
                     raise ValueError("Terminal route rendering needs RunState")
                 state.step = request.step
+                state.checkpoint_phase = "route"
+                state.pending_options = list(request.options)
                 while True:
                     render_status(console, state)
                     render_routes(console, request.options)
                     command = input("路線 > ").strip().lower()
                     if auxiliary_command(command, state, console):
+                        continue
+                    if command == "s":
+                        if input("暫存目前進度並離開（下次可續玩）？輸入 Y 確認：").strip().lower() == "y":
+                            answer = "suspend"
+                            break
                         continue
                     if command == "q":
                         if input("結束本局並結算？輸入 Y 確認：").strip().lower() == "y":
@@ -84,17 +91,26 @@ def drive(operation, player, console=None, state=None):
                         console.print("[yellow]請輸入路線編號或快捷鍵。[/yellow]")
                         continue
                     if 0 <= index < len(request.options):
+                        state.pending_options = []
                         answer = last_choice = index
                         break
                     console.print("[yellow]沒有這條路線。[/yellow]")
             elif isinstance(request, FloorChoice):
                 from roguelike.ui.exploration import render_status, auxiliary_command
+                if state is not None:
+                    state.checkpoint_phase = "floor_end"
+                    state.pending_options = []
                 while True:
                     render_status(console, state)
-                    command = input("Enter 繼續／Q 結算離開／M 角色／P 藥水／H 紀錄 > ").strip().lower()
+                    command = input("Enter 繼續／S 暫存離開／Q 結算離開／M 角色／P 藥水／H 紀錄 > ").strip().lower()
                     if command in ("", "q"):
                         answer = "complete" if command == "" else "quit"
                         break
+                    if command == "s":
+                        if input("暫存目前進度並離開（下次可續玩）？輸入 Y 確認：").strip().lower() == "y":
+                            answer = "suspend"
+                            break
+                        continue
                     if not auxiliary_command(command, state, console):
                         console.print("[yellow]請輸入畫面上的快捷鍵。[/yellow]")
             else:

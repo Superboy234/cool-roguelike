@@ -155,6 +155,8 @@ class Player:
         setattr(self, slot_attr, eq)
         if eq in self.inventory:
             self.inventory.remove(eq)
+        if self.hp > self.max_hp:
+            self.hp = self.max_hp
 
     def consider_new_equipment(self, eq: Equipment) -> None:
         """處理自動比較與替換的邏輯"""
@@ -304,3 +306,106 @@ class Player:
                 answer = choose(self, request.options) if choose is not None else 0
         finally:
             operation.close()
+
+    def to_dict(self) -> dict:
+        data = {
+            'name': self.name,
+            'base_max_hp': int(self.base_max_hp),
+            'hp': int(self.hp),
+            'base_atk': int(self.base_atk),
+            'base_defense': int(self.base_defense),
+            'level': int(self.level),
+            'exp': int(self.exp),
+            'gold': int(self.gold),
+            'potions': int(self.potions),
+            'base_crit_rate': float(self.base_crit_rate),
+            'base_crit_mult': float(self.base_crit_mult),
+            'base_speed': int(self.base_speed),
+            'base_evasion': float(self.base_evasion),
+            'base_luck': float(self.base_luck),
+            'base_lucky_rate': float(self.base_lucky_rate),
+            'base_thorns': int(self.base_thorns),
+            'base_exp_boost': float(self.base_exp_boost),
+            'base_coin_boost': float(self.base_coin_boost),
+            'base_itemdrop_rate': float(self.base_itemdrop_rate),
+            'skills': list(self.skills),
+            'skill_cd': {str(k): int(v) for k, v in self.skill_cd.items()},
+            'talents': {str(k): int(v) for k, v in self.talents.items()},
+            'talent_choices': int(self.talent_choices),
+            'weapon': self.weapon.to_dict() if self.weapon is not None else None,
+            'armor': self.armor.to_dict() if self.armor is not None else None,
+            'trinket': self.trinket.to_dict() if self.trinket is not None else None,
+            'inventory': [eq.to_dict() for eq in self.inventory],
+            'relics': {str(k): int(v) for k, v in self.relics.items()},
+            'ac_stats': {str(k): int(v) for k, v in self.ac_stats.items()},
+            'combat_stats': {str(k): int(v) for k, v in self.combat_stats.items()},
+        }
+        growth_rates = getattr(self, 'growth_rates', None)
+        if isinstance(growth_rates, dict):
+            data['growth_rates'] = {str(k): float(v) for k, v in growth_rates.items()}
+        return data
+
+    @classmethod
+    def from_dict(cls, data: dict) -> Player:
+        if not isinstance(data, dict):
+            raise ValueError('無效的角色資料')
+        default_ac = {'peformed': 0, 'perfect': 0, 'great': 0, 'good': 0, 'miss': 0}
+        raw_ac = data.get('ac_stats', {})
+        if not isinstance(raw_ac, dict):
+            raise ValueError('無效的 QTE 統計資料')
+        ac_stats = {k: int(raw_ac.get(k, v)) for k, v in default_ac.items()}
+        default_combat = {
+            'dmg_taken': 0, 'healing_done': 0, 'dmg_dealt': 0, 'crits': 0,
+            'lucky_hits': 0, 'elem_advantage': 0, 'elem_disadvantage': 0,
+        }
+        raw_combat = data.get('combat_stats', {})
+        if not isinstance(raw_combat, dict):
+            raise ValueError('無效的戰鬥統計資料')
+        combat_stats = {k: int(raw_combat.get(k, v)) for k, v in default_combat.items()}
+        raw_inventory = data.get('inventory', [])
+        if not isinstance(raw_inventory, list):
+            raise ValueError('無效的物品欄資料')
+        raw_skills = data.get('skills', [])
+        if not isinstance(raw_skills, list) or not all(isinstance(s, str) for s in raw_skills):
+            raise ValueError('無效的技能列表資料')
+        raw_skill_cd = data.get('skill_cd', {})
+        raw_talents = data.get('talents', {})
+        raw_relics = data.get('relics', {})
+        if not all(isinstance(m, dict) for m in (raw_skill_cd, raw_talents, raw_relics)):
+            raise ValueError('無效的角色映射資料')
+        player = cls(
+            name=str(data['name']),
+            base_max_hp=int(data['base_max_hp']),
+            hp=int(data['hp']),
+            base_atk=int(data['base_atk']),
+            base_defense=int(data['base_defense']),
+            level=int(data.get('level', 1)),
+            exp=int(data.get('exp', 0)),
+            gold=int(data.get('gold', 0)),
+            potions=int(data.get('potions', 3)),
+            base_crit_rate=float(data.get('base_crit_rate', 0.1)),
+            base_crit_mult=float(data.get('base_crit_mult', 1.8)),
+            base_speed=int(data.get('base_speed', 10)),
+            base_evasion=float(data.get('base_evasion', 0.05)),
+            base_luck=float(data.get('base_luck', 0.0)),
+            base_lucky_rate=float(data.get('base_lucky_rate', 0.05)),
+            base_thorns=int(data.get('base_thorns', 0)),
+            base_exp_boost=float(data.get('base_exp_boost', 1.0)),
+            base_coin_boost=float(data.get('base_coin_boost', 1.0)),
+            base_itemdrop_rate=float(data.get('base_itemdrop_rate', 1.0)),
+            skills=list(raw_skills),
+            skill_cd={str(k): int(v) for k, v in raw_skill_cd.items()},
+            talents={str(k): int(v) for k, v in raw_talents.items()},
+            talent_choices=int(data.get('talent_choices', 4)),
+            weapon=Equipment.from_dict(data['weapon']) if data.get('weapon') is not None else None,
+            armor=Equipment.from_dict(data['armor']) if data.get('armor') is not None else None,
+            trinket=Equipment.from_dict(data['trinket']) if data.get('trinket') is not None else None,
+            inventory=[Equipment.from_dict(item) for item in raw_inventory],
+            relics={str(k): int(v) for k, v in raw_relics.items()},
+            ac_stats=ac_stats,
+            combat_stats=combat_stats,
+        )
+        raw_growth = data.get('growth_rates')
+        if isinstance(raw_growth, dict):
+            player.growth_rates = {str(k): float(v) for k, v in raw_growth.items()}
+        return player

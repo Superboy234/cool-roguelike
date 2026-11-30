@@ -10,6 +10,9 @@ class Slot(str, Enum):
     ARMOR = 'armor'
     TRINKET = 'trinket'
 
+    def __str__(self) -> str:
+        return self.value
+
 class Tier(str, Enum):
     GARBAGE = '垃圾'
     NORMAL = '普通'
@@ -19,6 +22,9 @@ class Tier(str, Enum):
     EPIC = '史詩'
     LEGENDARY = '傳說'
     MYTHIC = '神話'
+
+    def __str__(self) -> str:
+        return self.value
 TIER_DATA: Dict[str, dict] = {Tier.GARBAGE: {'color': 'dim', 'mul': 0.65, 'weight': 50.0, 'affix_count': 0}, Tier.NORMAL: {'color': 'white', 'mul': 1.0, 'weight': 35.0, 'affix_count': 0}, Tier.GOOD: {'color': 'green', 'mul': 1.3, 'weight': 15.0, 'affix_count': 1}, Tier.EXCELLENT: {'color': 'blue', 'mul': 1.7, 'weight': 8.0, 'affix_count': 1}, Tier.RARE: {'color': 'cyan', 'mul': 2.3, 'weight': 3.0, 'affix_count': 2}, Tier.EPIC: {'color': 'magenta', 'mul': 3.2, 'weight': 1.0, 'affix_count': 2}, Tier.LEGENDARY: {'color': 'yellow', 'mul': 4.5, 'weight': 0.2, 'affix_count': 3}, Tier.MYTHIC: {'color': 'red', 'mul': 6.5, 'weight': 0.02, 'affix_count': 4}}
 TIER_ORDER = list(TIER_DATA.keys())
 
@@ -52,6 +58,35 @@ class Stats:
                 return limit * (1.0 - math.exp(-k * scaled))
             return scaled
         return Stats(atk=apply_scale(self.atk), defense=apply_scale(self.defense), max_hp=apply_scale(self.max_hp), speed=apply_scale(self.speed), evasion=apply_scale(self.evasion, is_percent=True), crit_rate=apply_scale(self.crit_rate, is_percent=True), crit_mult=apply_scale(self.crit_mult), thorns=apply_scale(self.thorns), luck=apply_scale(self.luck))
+
+    def to_dict(self) -> dict:
+        return {
+            'atk': float(self.atk),
+            'defense': float(self.defense),
+            'max_hp': float(self.max_hp),
+            'speed': float(self.speed),
+            'evasion': float(self.evasion),
+            'crit_rate': float(self.crit_rate),
+            'crit_mult': float(self.crit_mult),
+            'thorns': float(self.thorns),
+            'luck': float(self.luck),
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict) -> Stats:
+        if not isinstance(data, dict):
+            raise ValueError('無效的裝備屬性資料')
+        return cls(
+            atk=float(data.get('atk', 0.0)),
+            defense=float(data.get('defense', 0.0)),
+            max_hp=float(data.get('max_hp', 0.0)),
+            speed=float(data.get('speed', 0.0)),
+            evasion=float(data.get('evasion', 0.0)),
+            crit_rate=float(data.get('crit_rate', 0.0)),
+            crit_mult=float(data.get('crit_mult', 0.0)),
+            thorns=float(data.get('thorns', 0.0)),
+            luck=float(data.get('luck', 0.0)),
+        )
 AFFIX_POOL = [{'prefix': '鋒利的', 'stat': 'atk', 'min_val': 2, 'max_val': 8, 'slots': [Slot.WEAPON, Slot.TRINKET]}, {'prefix': '沉重的', 'stat': 'atk', 'min_val': 4, 'max_val': 12, 'slots': [Slot.WEAPON]}, {'prefix': '堅固的', 'stat': 'defense', 'min_val': 1, 'max_val': 4, 'slots': [Slot.ARMOR, Slot.TRINKET]}, {'prefix': '庇護的', 'stat': 'max_hp', 'min_val': 10, 'max_val': 30, 'slots': [Slot.ARMOR, Slot.TRINKET]}, {'prefix': '輕盈的', 'stat': 'speed', 'min_val': 1, 'max_val': 3, 'slots': [Slot.ARMOR, Slot.TRINKET]}, {'prefix': '殘酷的', 'stat': 'crit_rate', 'min_val': 0.02, 'max_val': 0.08, 'slots': [Slot.WEAPON, Slot.TRINKET]}, {'prefix': '幸運的', 'stat': 'luck', 'min_val': 0.05, 'max_val': 0.15, 'slots': [Slot.TRINKET, Slot.ARMOR]}, {'prefix': '帶刺的', 'stat': 'thorns', 'min_val': 2, 'max_val': 6, 'slots': [Slot.ARMOR]}]
 
 @dataclass
@@ -185,6 +220,51 @@ class Equipment:
         res = [diff_str('ATK', self.atk, other.atk), diff_str('DEF', self.defense, other.defense), diff_str('HP', self.max_hp, other.max_hp), diff_str('SPD', self.speed, other.speed), diff_str('暴擊', self.crit_rate, other.crit_rate, True)]
         diffs = [r for r in res if r is not None]
         return diffs if diffs else ['[dim]屬性差異不大。[/dim]']
+
+    def to_dict(self) -> dict:
+        tier_val = self.tier.value if isinstance(self.tier, Tier) else str(self.tier)
+        slot_val = self.slot.value if isinstance(self.slot, Slot) else str(self.slot)
+        return {
+            'slot': slot_val,
+            'base_name': self.base_name,
+            'base_desc': self.base_desc,
+            'base_stats': self.base_stats.to_dict(),
+            'bonus_stats': self.bonus_stats.to_dict(),
+            'tier': tier_val,
+            'level': int(self.level),
+            'upgrade_level': int(self.upgrade_level),
+            'element': self.element,
+            'set_id': self.set_id,
+            'skill_id': self.skill_id,
+            'on_hit_effect': self.on_hit_effect,
+            'affixes': list(self.affixes),
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict) -> Equipment:
+        if not isinstance(data, dict):
+            raise ValueError('無效的裝備資料')
+        slot = Slot(data['slot'])
+        raw_tier = data.get('tier', Tier.NORMAL.value)
+        tier = Tier(raw_tier)
+        affixes = data.get('affixes', [])
+        if not isinstance(affixes, list) or not all(isinstance(a, str) for a in affixes):
+            raise ValueError('無效的裝備詞綴資料')
+        return cls(
+            slot=slot,
+            base_name=str(data['base_name']),
+            base_desc=str(data.get('base_desc', '')),
+            base_stats=Stats.from_dict(data.get('base_stats', {})),
+            bonus_stats=Stats.from_dict(data.get('bonus_stats', {})),
+            tier=tier,
+            level=int(data.get('level', 1)),
+            upgrade_level=int(data.get('upgrade_level', 0)),
+            element=str(data.get('element', 'physical')),
+            set_id=str(data.get('set_id', '')),
+            skill_id=str(data.get('skill_id', '')),
+            on_hit_effect=str(data.get('on_hit_effect', '')),
+            affixes=list(affixes),
+        )
 
 def choose_tier_for_drop(luck: float, *, rng=None) -> str:
     rng = rng if rng is not None else random

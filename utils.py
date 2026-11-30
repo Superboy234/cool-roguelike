@@ -126,6 +126,7 @@ def show_character_menu(player: "Player") -> None:
     # ===== 遺物 / 被動 =====
     relics = getattr(player, "relics", {})
     if relics:
+        from roguelike.domain.progression import RELIC_NAMES
         _console.print("[bold purple]遺物 / 被動：[/bold purple]")
         for rid, stacks in relics.items():
             if rid == "lucky_charm":
@@ -147,7 +148,8 @@ def show_character_menu(player: "Player") -> None:
                     f"（當前 MaxHP {player.max_hp}，DEF {player.defense}）。"
                 )
             else:
-                print(f"  {rid} x{stacks}")
+                relic_label = RELIC_NAMES.get(rid, rid)
+                print(f"  {relic_label} x{stacks}")
         print()
 
     # ===== 技能 =====
@@ -168,7 +170,8 @@ def show_character_menu(player: "Player") -> None:
         if cmd == "":
             break
         if cmd.startswith("i"):
-            player.open_inventory_menu()
+            from roguelike.ui.player import open_inventory_menu
+            open_inventory_menu(player, _console)
         else:
             _console.print("請輸入 i 或直接 Enter。", style="yellow")
 

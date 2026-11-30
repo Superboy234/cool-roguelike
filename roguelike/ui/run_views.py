@@ -1,11 +1,11 @@
-"""Profile and settlement presentation without persistence side effects."""
+"""Profile, checkpoint, and settlement presentation without persistence side effects."""
 from rich import box
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 
-from roguelike.application.session import RunState, Settlement
+from roguelike.application.session import RunSnapshot, RunState, Settlement
 from roguelike.domain.progression import Profile
 
 
@@ -21,7 +21,8 @@ def show_profile_summary(console: Console, profile: Profile, slot: str) -> None:
     table.add_column(style="cyan")
     table.add_column(justify="right")
     for label, value in (
-        ("靈魂碎片", profile.soul), ("探索次數", profile.total_runs),
+        ("靈魂碎片", profile.soul),
+        ("探索次數", f"{profile.total_runs}（通關 {profile.stats.total_victories} / 撤退 {profile.stats.total_retreats}）"),
         ("最高樓層", profile.max_floor), ("累積擊殺", profile.total_kills),
         ("解鎖職業", " / ".join(job.value for job in profile.unlocked_jobs)),
         ("永久強化", f"HP +{profile.perm_max_hp} / ATK +{profile.perm_atk} / DEF +{profile.perm_def}"),
@@ -29,6 +30,40 @@ def show_profile_summary(console: Console, profile: Profile, slot: str) -> None:
     ):
         table.add_row(label, str(value))
     console.print(Panel(table, title=f"冒險者檔案 · {slot}", border_style="blue"))
+
+
+def show_checkpoint_summary(console: Console, snapshot: RunSnapshot) -> None:
+    player_data = snapshot.player
+    location = (
+        f"第 {snapshot.floor} 層 · 樓梯間休息處"
+        if snapshot.checkpoint_phase == "floor_end"
+        else f"第 {snapshot.floor} 層 · 路段 {snapshot.step}/4"
+    )
+    table = Table.grid(expand=True, padding=(0, 2))
+    table.add_column(style="yellow")
+    table.add_column(justify="right")
+    for label, value in (
+        ("角色", f"{player_data.get('name', '無名探索者')} (Lv.{player_data.get('level', 1)})"),
+        ("進度位置", location),
+        ("目前生命", f"{player_data.get('hp', 0)} HP · 藥水 {player_data.get('potions', 0)}"),
+        ("本局戰果", f"完成 {len(snapshot.history)} 房 · 擊殺 {snapshot.kills} · 金幣 {player_data.get('gold', 0)}"),
+        ("冒險種子", snapshot.seed),
+    ):
+        table.add_row(label, str(value))
+    console.print(Panel(table, title="偵測到未完成的遠征檢查點", border_style="yellow"))
+
+
+def show_suspended_notice(console: Console, state: RunState, slot: str) -> None:
+    location = (
+        f"第 {state.floor} 層樓梯間"
+        if state.checkpoint_phase == "floor_end"
+        else f"第 {state.floor} 層 · 路段 {state.step}/4"
+    )
+    console.print(Panel(
+        f"已暫存遠征檢查點：{state.player.name}（{location}，種子 {state.seed}）。\n"
+        f"本局尚未結算；下次以相同存檔槽（--slot {slot}）啟動即可無縫續玩。",
+        title="遠征已暫存", border_style="green",
+    ))
 
 
 def show_settlement(console: Console, receipt: Settlement, state: RunState) -> None:
