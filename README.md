@@ -12,6 +12,10 @@
 
 ## 開始遊玩
 
+**Windows 直接玩**：到 [GitHub Releases](https://github.com/Superboy234/cool-roguelike/releases) 下載 Windows x64 ZIP，解壓後雙擊 `CoolRoguelike.exe`。已內含 Python，不需另裝。存檔位於 EXE 旁的 `saves/`；更新時保留該資料夾。詳細操作見 [Windows 說明](docs/WINDOWS_README.txt)。
+
+以下為從原始碼執行的方式。
+
 需要 Python 3.10 以上。Windows 請使用 PowerShell 或 Windows Terminal，QTE 需要互動終端。
 
 ```powershell
@@ -42,6 +46,8 @@ python -X utf8 tests/manual_combat.py full
 
 目前有 82 項測試；最後一條指令會啟動使用臨時存檔的互動驗證流程。Windows 已實際驗證 QTE、戰鬥、探索、獎勵、商店與結算。
 
+在 Windows 建置可攜 EXE：安裝 `requirements-build.txt` 後執行 `powershell -ExecutionPolicy Bypass -File scripts/build_windows.ps1`。輸出 EXE、ZIP 與 SHA256 校驗檔位於 `artifacts/windows/`，不加入 Git。這是主控台遊戲，建置時須保留 console。
+
 ## 架構
 
 | 目錄 | 責任 |
@@ -53,3 +59,5 @@ python -X utf8 tests/manual_combat.py full
 | `tests/` | 回歸、整合與手動驗證入口 |
 
 完整契約與限制請參閱 [專案指引](docs/PROJECT_GUIDE.md)，貢獻規範見 [AGENTS.md](AGENTS.md)。
+
+需要讓另一個 agent 接手規劃時，可使用 [交接提示詞](docs/AGENT_HANDOFF.md)。

@@ -77,4 +77,6 @@ Windows 真實 PTY 使用主遊戲 seed42 與臨時存檔：建立戰士、完�
 
 ## 後續方向
 
+Windows 可攜版：入口為 windows_entry.py，打包腳本 scripts/build_windows.ps1，建置依賴 requirements-build.txt。產物在忽略的 artifacts/windows/，包含 EXE、ZIP 與 SHA256SUMS。預設存檔在 EXE 旁，無參數啟動結束後等待 Enter。scripts/smoke_windows.py 將單獨 EXE 複製到臨時目錄，移除 Python PATH，驗證啟動、中文、預設／指定存檔與重讀；Windows PTY 也已以 EXE 實測 QTE 戰鬥、升級及結算。詳細操作見 WINDOWS_README.txt，接手規劃提示詞見 AGENT_HANDOFF.md。
+
 若需中途續玩，須實作可序列化狀態機及亂數狀態存檔。敘事 Notice 的位置參數可逐步改為具語意欄位；另可補 POSIX 實機驗證，以及房間未完成時的即時擊殺紀錄。
