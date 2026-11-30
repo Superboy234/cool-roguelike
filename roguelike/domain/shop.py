@@ -3,7 +3,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Callable, List
-from .progression import JobType, Profile, RelicData
+from .progression import AchievementKey, JobType, Profile, RelicData
+
+
+def _unlock_job(profile: Profile, job_type: JobType, achievement_key: AchievementKey) -> None:
+    if job_type not in profile.unlocked_jobs:
+        profile.unlocked_jobs.append(job_type)
+    profile.unlock_achievement(achievement_key)
 
 @dataclass
 class ShopItem:
@@ -78,17 +84,17 @@ SHOP_CATALOG: List[ShopItem] = [
     ShopItem(
         id="job_assassin", name="解鎖職業《刺客》", desc="解鎖高爆發職業：刺客", base_cost=20, max_level=1,
         can_buy=lambda p, i: JobType.ASSASSIN not in p.unlocked_jobs,
-        apply_effect=lambda p: p.unlocked_jobs.append(JobType.ASSASSIN)
+        apply_effect=lambda p: _unlock_job(p, JobType.ASSASSIN, AchievementKey.UNLOCK_ASSASSIN),
     ),
     ShopItem(
         id="job_paladin", name="解鎖職業《聖騎》", desc="解鎖堅不可摧的職業：聖騎士", base_cost=25, max_level=1,
         can_buy=lambda p, i: JobType.PALADIN not in p.unlocked_jobs,
-        apply_effect=lambda p: p.unlocked_jobs.append(JobType.PALADIN)
+        apply_effect=lambda p: _unlock_job(p, JobType.PALADIN, AchievementKey.UNLOCK_PALADIN),
     ),
     ShopItem(
         id="job_necromancer", name="解鎖職業《死靈法師》", desc="解鎖操縱亡魂的職業：死靈法師", base_cost=30, max_level=1,
         can_buy=lambda p, i: JobType.NECROMANCER not in p.unlocked_jobs,
-        apply_effect=lambda p: p.unlocked_jobs.append(JobType.NECROMANCER)
-    )
+        apply_effect=lambda p: _unlock_job(p, JobType.NECROMANCER, AchievementKey.UNLOCK_NECRO),
+    ),
 ]
 

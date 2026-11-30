@@ -40,6 +40,15 @@ class AchievementKey(str, Enum):
     UNLOCK_PALADIN  = ("UNLOCK_PALADIN", "聖光庇佑：解鎖職業《聖騎士》")
     UNLOCK_NECRO    = ("UNLOCK_NECRO", "死亡之主：解鎖職業《死靈法師》")
 
+
+JOB_UNLOCK_ACHIEVEMENTS: Dict[JobType, AchievementKey] = {
+    JobType.RANGER: AchievementKey.UNLOCK_RANGER,
+    JobType.MAGE: AchievementKey.UNLOCK_MAGE,
+    JobType.ASSASSIN: AchievementKey.UNLOCK_ASSASSIN,
+    JobType.PALADIN: AchievementKey.UNLOCK_PALADIN,
+    JobType.NECROMANCER: AchievementKey.UNLOCK_NECRO,
+}
+
 # ==========================================
 # 2. 資料模型 (Data Modeling)
 # ==========================================
@@ -229,6 +238,14 @@ class Profile:
             return True
         return False
 
+    def sync_job_achievements(self) -> List[AchievementKey]:
+        """根據已解鎖職業補發對應成就（不重複發放）。"""
+        new_unlocks: List[AchievementKey] = []
+        for job_type, ach_key in JOB_UNLOCK_ACHIEVEMENTS.items():
+            if job_type in self.unlocked_jobs and self.unlock_achievement(ach_key):
+                new_unlocks.append(ach_key)
+        return new_unlocks
+
     def process_run_result(self, result: RunResult) -> List[AchievementKey]:
         self.stats.total_runs += 1
         self.stats.total_kills += result.kills
@@ -277,13 +294,12 @@ class Profile:
         # 職業解鎖判定
         if JobType.RANGER not in self.unlocked_jobs and self.stats.max_floor >= 5:
             self.unlocked_jobs.append(JobType.RANGER)
-            if self.unlock_achievement(AchievementKey.UNLOCK_RANGER):
-                new_unlocks.append(AchievementKey.UNLOCK_RANGER)
-                
+
         if JobType.MAGE not in self.unlocked_jobs and self.stats.max_floor >= 10:
             self.unlocked_jobs.append(JobType.MAGE)
-            if self.unlock_achievement(AchievementKey.UNLOCK_MAGE):
-                new_unlocks.append(AchievementKey.UNLOCK_MAGE)
+
+        # 統一補齊所有已解鎖職業的對應成就（亦照顧既有 v3 舊存檔）
+        new_unlocks.extend(self.sync_job_achievements())
 
         return new_unlocks
 

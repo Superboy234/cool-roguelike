@@ -4,7 +4,7 @@ from roguelike.domain.exploration_types import UpgradeChoice
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 import random
-from .equipment import Equipment
+from .equipment import Equipment, MAX_UPGRADE_LEVEL, SET_BONUSES, upgrade_cost
 from .talents import TALENT_DATA
 from .skills import SKILL_DATA
 
@@ -40,9 +40,46 @@ class Player:
     relics: Dict[str, int] = field(default_factory=dict)
     ac_stats: Dict[str, int] = field(default_factory=lambda: {'peformed': 0, 'perfect': 0, 'great': 0, 'good': 0, 'miss': 0})
     combat_stats: Dict[str, int] = field(default_factory=lambda: {'dmg_taken': 0, 'healing_done': 0, 'dmg_dealt': 0, 'crits': 0, 'lucky_hits': 0, 'elem_advantage': 0, 'elem_disadvantage': 0})
+    salvage_materials: int = 0
+    growth_rates: Dict[str, float] = field(default_factory=lambda: {'hp': 1.0, 'atk': 1.0, 'def': 1.0})
 
     def is_alive(self) -> bool:
         return self.hp > 0
+
+    def active_sets(self) -> Dict[str, int]:
+        """統計 weapon/armor/trinket 已湊齊（達到最低套裝門檻）的 set_id 件數。"""
+        counts: Dict[str, int] = {}
+        for slot in ('weapon', 'armor', 'trinket'):
+            eq = getattr(self, slot)
+            if eq and eq.set_id:
+                counts[eq.set_id] = counts.get(eq.set_id, 0) + 1
+        active: Dict[str, int] = {}
+        for set_id, count in counts.items():
+            set_data = SET_BONUSES.get(set_id)
+            if not set_data:
+                continue
+            thresholds = set_data.get('bonuses', {})
+            if thresholds and any(count >= req for req in thresholds):
+                active[set_id] = count
+        return active
+
+    def active_set_bonuses(self) -> List[dict]:
+        """回傳所有已啟用的套裝加成描述與效果清單。"""
+        bonuses: List[dict] = []
+        for set_id, count in self.active_sets().items():
+            set_data = SET_BONUSES[set_id]
+            for req in sorted(set_data.get('bonuses', {})):
+                if count >= req:
+                    entry = set_data['bonuses'][req]
+                    bonuses.append({
+                        'set_id': set_id,
+                        'name': set_data['name'],
+                        'count': count,
+                        'required': req,
+                        'desc': entry['desc'],
+                        'effects': list(entry.get('effects', [])),
+                    })
+        return bonuses
 
     def get_stat(self, stat_name: str) -> float:
         """
@@ -67,6 +104,17 @@ class Player:
                         mult_val *= val ** stacks
                     elif etype == 'stat_exp':
                         exp_val *= val ** stacks
+        for bonus in self.active_set_bonuses():
+            for eff in bonus.get('effects', []):
+                if eff.get('stat') == stat_name:
+                    etype = eff.get('type')
+                    val = eff.get('value', 0.0)
+                    if etype == 'stat_add':
+                        add_val += val
+                    elif etype == 'stat_mult':
+                        mult_val *= val
+                    elif etype == 'stat_exp':
+                        exp_val *= val
         eq_boost = 0.0
         for slot in ['weapon', 'armor', 'trinket']:
             eq = getattr(self, slot)
@@ -86,6 +134,10 @@ class Player:
             if not talent:
                 continue
             for eff in talent.get('effects', []):
+                if eff.get('type') == 'add_flag' and eff.get('flag') == flag_name:
+                    return True
+        for bonus in self.active_set_bonuses():
+            for eff in bonus.get('effects', []):
                 if eff.get('type') == 'add_flag' and eff.get('flag') == flag_name:
                     return True
         return False
@@ -170,6 +222,47 @@ class Player:
         else:
             self.inventory.append(eq)
 
+    def _find_inventory_index(self, eq: Equipment) -> int:
+        for idx, item in enumerate(self.inventory):
+            if item is eq:
+                return idx
+        raise ValueError('裝備不在物品欄中')
+
+    def _owns_equipment(self, eq: Equipment) -> bool:
+        if eq is self.weapon or eq is self.armor or eq is self.trinket:
+            return True
+        return any(item is eq for item in self.inventory)
+
+    def salvage_equipment(self, eq: Equipment) -> int:
+        """分解背包內的裝備，移除並增加鍛造素材，回傳獲得素材數。"""
+        idx = self._find_inventory_index(eq)
+        removed = self.inventory.pop(idx)
+        materials = removed.get_salvage_materials()
+        self.salvage_materials += materials
+        return materials
+
+    def sell_equipment(self, eq: Equipment) -> int:
+        """變賣背包內的裝備，移除並增加金幣，回傳獲得金幣數。"""
+        idx = self._find_inventory_index(eq)
+        removed = self.inventory.pop(idx)
+        value = removed.get_value()
+        self.gold += value
+        return value
+
+    def upgrade_equipment(self, eq: Equipment) -> tuple[bool, int]:
+        """強化已裝備或背包內的裝備；回傳 (是否成功, 消耗素材)。"""
+        if not self._owns_equipment(eq):
+            raise ValueError('裝備不屬於此角色')
+        if eq.upgrade_level >= MAX_UPGRADE_LEVEL:
+            return (False, 0)
+        cost = upgrade_cost(eq)
+        if self.salvage_materials < cost:
+            return (False, 0)
+        if not eq.upgrade():
+            return (False, 0)
+        self.salvage_materials -= cost
+        return (True, cost)
+
     def _check_requirements(self, talent_id: str, reqs: dict) -> bool:
         stacks = self.talents.get(talent_id, 0)
         if stacks > 0:
@@ -242,6 +335,8 @@ class Player:
             self.base_lucky_rate += 0.03 * stacks
         elif relic_id == 'start_gold':
             self.gold += 50 * stacks
+        elif relic_id == 'ancient_tome':
+            self.talent_choices = min(6, self.talent_choices + stacks)
 
     def gain_exp_steps(self, amount, rng=None) -> None:
         rng = rng if rng is not None else random
@@ -254,9 +349,13 @@ class Player:
                 break
             self.exp -= needed
             self.level += 1
-            self.base_max_hp += 5
-            self.base_atk += 1
-            self.base_defense += 1
+            rates = self.growth_rates if isinstance(self.growth_rates, dict) else {}
+            hp_rate = max(0.0, float(rates.get('hp', 1.0)))
+            atk_rate = max(0.0, float(rates.get('atk', 1.0)))
+            def_rate = max(0.0, float(rates.get('def', 1.0)))
+            self.base_max_hp += max(1, round(5 * hp_rate))
+            self.base_atk += max(1, round(1 * atk_rate))
+            self.base_defense += max(1, round(1 * def_rate))
             self.hp = self.max_hp
             pool = []
             for tid, tdata in TALENT_DATA.items():
@@ -339,10 +438,9 @@ class Player:
             'relics': {str(k): int(v) for k, v in self.relics.items()},
             'ac_stats': {str(k): int(v) for k, v in self.ac_stats.items()},
             'combat_stats': {str(k): int(v) for k, v in self.combat_stats.items()},
+            'salvage_materials': int(self.salvage_materials),
+            'growth_rates': {str(k): float(v) for k, v in self.growth_rates.items()},
         }
-        growth_rates = getattr(self, 'growth_rates', None)
-        if isinstance(growth_rates, dict):
-            data['growth_rates'] = {str(k): float(v) for k, v in growth_rates.items()}
         return data
 
     @classmethod
@@ -373,7 +471,19 @@ class Player:
         raw_relics = data.get('relics', {})
         if not all(isinstance(m, dict) for m in (raw_skill_cd, raw_talents, raw_relics)):
             raise ValueError('無效的角色映射資料')
-        player = cls(
+        salvage_materials = int(data.get('salvage_materials', 0))
+        if salvage_materials < 0:
+            raise ValueError('無效的鍛造素材資料')
+        default_growth = {'hp': 1.0, 'atk': 1.0, 'def': 1.0}
+        raw_growth = data.get('growth_rates')
+        if raw_growth is None:
+            growth_rates = dict(default_growth)
+        elif isinstance(raw_growth, dict):
+            growth_rates = dict(default_growth)
+            growth_rates.update({str(k): float(v) for k, v in raw_growth.items()})
+        else:
+            raise ValueError('無效的成長率資料')
+        return cls(
             name=str(data['name']),
             base_max_hp=int(data['base_max_hp']),
             hp=int(data['hp']),
@@ -404,8 +514,6 @@ class Player:
             relics={str(k): int(v) for k, v in raw_relics.items()},
             ac_stats=ac_stats,
             combat_stats=combat_stats,
+            salvage_materials=salvage_materials,
+            growth_rates=growth_rates,
         )
-        raw_growth = data.get('growth_rates')
-        if isinstance(raw_growth, dict):
-            player.growth_rates = {str(k): float(v) for k, v in raw_growth.items()}
-        return player

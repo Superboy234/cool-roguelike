@@ -9,7 +9,7 @@ from roguelike.domain.exploration_types import (
 )
 from roguelike.ui.exploration_messages import MESSAGES
 from roguelike.ui.battle_events import format_event
-from roguelike.ui.player import choose_upgrade
+from roguelike.ui.player import SLOT_LABELS, choose_upgrade
 
 
 def format_notice(notice):
@@ -18,6 +18,28 @@ def format_notice(notice):
         color = "white" if data["affordable"] else "dim"
         tag = "" if data["affordable"] else "（餘額不足）"
         return f"[{color}]{data['index']}) {data['name']} - {data['cost']}G {tag}[/{color}]"
+    if notice.kind == "shop_sell_item":
+        data = notice.data
+        slot_label = SLOT_LABELS.get(data["slot"], str(data["slot"]))
+        return (
+            f"  {data['index']}) [{slot_label}] {data['name']} "
+            f"(Lv.{data['level']}) - 估值 [yellow]{data['value']}G[/yellow]"
+        )
+    if notice.kind == "campfire_forge_item":
+        data = notice.data
+        slot_label = SLOT_LABELS.get(data["slot"], str(data["slot"]))
+        if data["is_max"]:
+            return (
+                f"[dim]  {data['index']}) [{slot_label}] {data['name']} "
+                f"(已滿級 +{data['upgrade_level']}/{data['max_level']})[/dim]"
+            )
+        next_level = data["upgrade_level"] + 1
+        color = "white" if data["affordable"] else "dim"
+        suffix = "" if data["affordable"] else "，素材不足"
+        return (
+            f"[{color}]  {data['index']}) [{slot_label}] {data['name']} "
+            f"(+{data['upgrade_level']} -> +{next_level}，消耗素材：{data['cost']}{suffix})[/{color}]"
+        )
     if notice.kind == "equipment_found":
         return f"發現裝備：{notice.data['name']}"
     if notice.kind == "floor_rest":

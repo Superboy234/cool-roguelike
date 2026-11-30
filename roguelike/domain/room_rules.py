@@ -1,7 +1,11 @@
 """Room dispatch, shops, campfires, traps, and treasure operations."""
 from __future__ import annotations
 from roguelike.domain.player import Player
-from roguelike.domain.equipment import choose_tier_for_drop
+from roguelike.domain.equipment import (
+    MAX_UPGRADE_LEVEL,
+    choose_tier_for_drop,
+    upgrade_cost,
+)
 from roguelike.domain.skills import SKILL_DATA
 from roguelike.domain.rooms import RoomType
 from roguelike.domain.exploration_types import Notice, Choice, Pause
@@ -22,9 +26,47 @@ class RoomRules:
             item['cost'] = int(item['base_cost'] * inflation * fluctuation)
         return sorted(items, key=lambda x: x['cost'])
 
+    def _do_shop_sell(self, player: Player):
+        yield from ()
+        if not player.inventory:
+            yield Notice('shop_sell_empty', {})
+            return
+        while player.inventory:
+            yield Notice('shop_sell_header', {'gold': player.gold, 'count': len(player.inventory)})
+            for i, eq in enumerate(player.inventory, start=1):
+                slot_key = eq.slot.value if hasattr(eq.slot, 'value') else str(eq.slot)
+                yield Notice('shop_sell_item', {
+                    'index': i,
+                    'slot': slot_key,
+                    'name': eq.name,
+                    'level': eq.level,
+                    'value': eq.get_value(),
+                })
+            yield Notice('shop_sell_back', {})
+            cmd = (yield Choice(Notice('shop_sell_choice', {}))).strip()
+            if not cmd:
+                continue
+            if not (cmd.isascii() and cmd.isdigit()):
+                yield Notice('shop_sell_invalid', {})
+                continue
+            choice = int(cmd)
+            if choice == 0:
+                return
+            if choice < 1 or choice > len(player.inventory):
+                yield Notice('shop_sell_out_of_range', {'max_index': len(player.inventory)})
+                continue
+            eq = player.inventory[choice - 1]
+            eq_name = eq.name
+            earned = Player.sell_equipment(player, eq)
+            yield Notice('shop_sell_done', {
+                'name': eq_name,
+                'gold_gained': earned,
+                'gold': player.gold,
+            })
+
     def _do_shop(self, player: Player, floor: int):
         yield from ()
-        if player.gold <= 0:
+        if player.gold <= 0 and not player.inventory:
             yield Notice('room_rules_1', {})
             return
         items = (yield from self._generate_shop_inventory(floor))
@@ -38,11 +80,15 @@ class RoomRules:
                 can_buy = player.gold >= item['cost']
                 yield Notice('shop_item', {'index': i, 'name': item['name'], 'cost': item['cost'], 'affordable': can_buy})
                 yield Notice('room_rules_6', {'v0': item['desc']})
+            yield Notice('shop_sell_option', {'count': len(player.inventory)})
             yield Notice('room_rules_7', {})
             cmd = (yield Choice(Notice('shop_choice', {}))).strip()
             if not cmd:
                 continue
-            if not cmd.isdigit():
+            if cmd.lower() == 's':
+                yield from self._do_shop_sell(player)
+                continue
+            if not (cmd.isascii() and cmd.isdigit()):
                 yield Notice('room_rules_9', {})
                 continue
             choice = int(cmd)
@@ -63,7 +109,7 @@ class RoomRules:
                 if max_qty > 1:
                     ans = (yield Choice(Notice('shop_quantity', {'v0': max_qty}))).strip()
                     if ans:
-                        if not ans.isdigit():
+                        if not (ans.isascii() and ans.isdigit()):
                             yield Notice('room_rules_14', {})
                             continue
                         qty = int(ans)
@@ -164,13 +210,101 @@ class RoomRules:
                 player.gold += gold
                 yield Notice('room_rules_33', {'v0': gold})
 
+    def _do_campfire_forge(self, player: Player):
+        yield from ()
+        equipped = [
+            (slot_key, eq)
+            for slot_key, eq in (
+                ('weapon', player.weapon),
+                ('armor', player.armor),
+                ('trinket', player.trinket),
+            )
+            if eq is not None
+        ]
+        if not equipped:
+            yield Notice('campfire_forge_empty', {})
+            return False
+        if all(eq.upgrade_level >= MAX_UPGRADE_LEVEL for _, eq in equipped):
+            yield Notice('campfire_forge_all_max', {'max_level': MAX_UPGRADE_LEVEL})
+            return False
+
+        min_cost = min(
+            upgrade_cost(eq) for _, eq in equipped if eq.upgrade_level < MAX_UPGRADE_LEVEL
+        )
+        yield Notice('campfire_forge_header', {'materials': player.salvage_materials})
+        for idx, (slot_key, eq) in enumerate(equipped, start=1):
+            is_max = eq.upgrade_level >= MAX_UPGRADE_LEVEL
+            cost = 0 if is_max else upgrade_cost(eq)
+            affordable = (not is_max) and (player.salvage_materials >= cost)
+            yield Notice('campfire_forge_item', {
+                'index': idx,
+                'slot': slot_key,
+                'name': eq.name,
+                'upgrade_level': eq.upgrade_level,
+                'max_level': MAX_UPGRADE_LEVEL,
+                'cost': cost,
+                'is_max': is_max,
+                'affordable': affordable,
+            })
+        if player.salvage_materials < min_cost:
+            yield Notice('campfire_forge_insufficient', {
+                'materials': player.salvage_materials,
+                'needed': min_cost,
+            })
+            return False
+
+        yield Notice('campfire_forge_back', {})
+        while True:
+            cmd = (yield Choice(Notice('campfire_forge_choice', {}))).strip()
+            if not cmd:
+                continue
+            if not (cmd.isascii() and cmd.isdigit()):
+                yield Notice('campfire_forge_invalid', {})
+                continue
+            choice = int(cmd)
+            if choice == 0:
+                yield Notice('campfire_forge_cancel', {})
+                return False
+            if choice < 1 or choice > len(equipped):
+                yield Notice('campfire_forge_out_of_range', {'max_index': len(equipped)})
+                continue
+            _, target = equipped[choice - 1]
+            if target.upgrade_level >= MAX_UPGRADE_LEVEL:
+                yield Notice('campfire_forge_item_max', {
+                    'name': target.name,
+                    'max_level': MAX_UPGRADE_LEVEL,
+                })
+                continue
+            cost = upgrade_cost(target)
+            if player.salvage_materials < cost:
+                yield Notice('campfire_forge_insufficient', {
+                    'materials': player.salvage_materials,
+                    'needed': cost,
+                })
+                continue
+            ok, spent = Player.upgrade_equipment(player, target)
+            if not ok:
+                yield Notice('campfire_forge_insufficient', {
+                    'materials': player.salvage_materials,
+                    'needed': cost,
+                })
+                continue
+            yield Notice('campfire_forge_done', {
+                'name': target.name,
+                'upgrade_level': target.upgrade_level,
+                'cost': spent,
+                'materials': player.salvage_materials,
+            })
+            return True
+
     def _do_campfire(self, player: Player):
         yield from ()
         yield Notice('room_rules_34', {})
-        yield Notice('room_rules_35', {'v0': player.hp, 'v1': player.max_hp})
-        yield Notice('room_rules_36', {})
-        yield Notice('room_rules_37', {})
         while True:
+            yield Notice('room_rules_35', {'v0': player.hp, 'v1': player.max_hp})
+            yield Notice('room_rules_36', {})
+            yield Notice('room_rules_37', {})
+            yield Notice('campfire_forge_option', {'materials': player.salvage_materials})
             cmd = (yield Choice(Notice('camp_choice', {}))).strip()
             if cmd == '1':
                 healed = Player.heal_percent(player, 0.5)
@@ -181,6 +315,10 @@ class RoomRules:
                 player.base_atk += 1
                 yield Notice('room_rules_40', {'v0': healed, 'v1': player.atk})
                 break
+            elif cmd == '3':
+                forged = (yield from self._do_campfire_forge(player))
+                if forged:
+                    break
             else:
                 yield Notice('room_rules_41', {})
 

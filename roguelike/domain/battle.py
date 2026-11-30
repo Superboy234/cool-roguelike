@@ -198,6 +198,8 @@ class BattleEngine:
                 element = 'fire'
             elif player.has_flag('ice_imbued'):
                 element = 'ice'
+            elif player.weapon is not None and player.weapon.element and player.weapon.element != 'physical':
+                element = player.weapon.element
         eff_spd = get_eff_stat(player, 'speed', player.speed)
         hz = max(0.4, 0.85 - eff_spd * 0.01)
         enemy_name_col = enemy.name

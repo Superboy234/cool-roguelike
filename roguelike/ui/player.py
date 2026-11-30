@@ -52,21 +52,41 @@ def _equipment_summary(equipment) -> str:
     )
 
 
+def format_active_set_lines(player) -> list[str]:
+    bonuses = player.active_set_bonuses() if hasattr(player, "active_set_bonuses") else []
+    return [
+        f"{bonus['name']} ({bonus['count']}/{bonus['required']} 件)：{bonus['desc']}"
+        for bonus in bonuses
+    ]
+
+
 def open_inventory_menu(player, console: Console | None = None) -> None:
-    """Inspect backpack equipment, compare with equipped slot, and manually swap."""
+    """Inspect backpack equipment, compare with equipped slot, swap, or salvage."""
     out = console if console is not None else Console()
     while True:
         out.print("\n[bold yellow]=== 物品欄與裝備管理 ===[/bold yellow]")
         out.print(f"  武器：{_equipment_summary(player.weapon)}")
         out.print(f"  護甲：{_equipment_summary(player.armor)}")
         out.print(f"  飾品：{_equipment_summary(player.trinket)}")
+        materials = getattr(player, "salvage_materials", 0)
+        out.print(f"  鍛造素材：[cyan]{materials}[/cyan]")
+        set_lines = format_active_set_lines(player)
+        if set_lines:
+            out.print("[bold magenta]套裝共鳴：[/bold magenta]")
+            for line_text in set_lines:
+                out.print(f"  ◆ {line_text}")
+        else:
+            out.print("  套裝共鳴：[dim]尚未啟動[/dim]")
         if not player.inventory:
             out.print("\n[dim]物品欄目前沒有未裝備的裝備。[/dim]")
             return
         out.print("\n[bold cyan]背包裝備：[/bold cyan]")
         for idx, item in enumerate(player.inventory, start=1):
             slot_label = SLOT_LABELS.get(item.slot, str(item.slot))
-            out.print(f"  {idx}) [{slot_label}] {_equipment_summary(item)}")
+            out.print(
+                f"  {idx}) [{slot_label}] {_equipment_summary(item)} "
+                f"[dim](估值 {item.get_value()}G / 分解 +{item.get_salvage_materials()} 素材)[/dim]"
+            )
         cmd = input("\n輸入編號查看並比較裝備（0 或 Enter 返回） > ").strip().lower()
         if cmd in ("", "0"):
             return
@@ -82,10 +102,22 @@ def open_inventory_menu(player, console: Console | None = None) -> None:
         current = getattr(player, slot_attr, None)
         out.print(f"\n[bold]{selected.name}[/bold]（部位：{SLOT_LABELS.get(selected.slot, slot_attr)}，Lv.{selected.level}）")
         out.print(selected.desc)
+        out.print(
+            f"估值：[yellow]{selected.get_value()}G[/yellow]  |  "
+            f"分解可得鍛造素材：[cyan]+{selected.get_salvage_materials()}[/cyan]"
+        )
         out.print("[bold]與目前裝備差異：[/bold]")
         for line in selected.compare_with(current):
             out.print(f"  {line}")
-        action = input("輸入 E 裝備此項／其他鍵返回列表 > ").strip().lower()
+        action = input("輸入 E 裝備／D 分解為素材／其他鍵返回列表 > ").strip().lower()
         if action == "e":
             DomainPlayer.equip(player, selected)
             out.print(f"[green]已裝備：{selected.name}[/green]")
+        elif action == "d":
+            eq_name = selected.name
+            est_value = selected.get_value()
+            gained = DomainPlayer.salvage_equipment(player, selected)
+            out.print(
+                f"[cyan]已分解：{eq_name}（估值 {est_value}G），獲得 {gained} 鍛造素材"
+                f"（目前素材：{player.salvage_materials}）。[/cyan]"
+            )

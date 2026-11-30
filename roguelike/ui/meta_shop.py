@@ -88,9 +88,19 @@ class MetaShop:
                 time.sleep(1)
                 continue
 
+            unlocked_before = {
+                key for key, data in self.profile.achievements.items() if data.unlocked
+            }
             self.profile.soul -= cost
             selected_item.apply_effect(self.profile)
+            newly_unlocked = [
+                key
+                for key, data in self.profile.achievements.items()
+                if data.unlocked and key not in unlocked_before
+            ]
             console.print(f"\n[bold green]成功購買：{selected_item.name}！[/bold green]")
+            for ach_key in newly_unlocked:
+                console.print(f"[bold yellow]解鎖成就：{ach_key.title}[/bold yellow]")
             time.sleep(1.5)
 
 def open_meta_shop(profile: Profile) -> None:

@@ -101,7 +101,7 @@ def show_character_menu(player: "Player") -> None:
     )
     print(f"閃避 : 約 {int((player.evasion + player.luck * 0.004) * 100)}%")
     print(f"反傷 : {player.thorns}")
-    print(f"金幣 : {player.gold}  藥水: {player.potions}")
+    print(f"金幣 : {player.gold}  藥水: {player.potions}  鍛造素材: {getattr(player, 'salvage_materials', 0)}")
     print()
 
     # ===== 裝備詳細 =====
@@ -121,6 +121,14 @@ def show_character_menu(player: "Player") -> None:
         _fmt_eq("武器", player.weapon)
         _fmt_eq("護甲", player.armor)
         _fmt_eq("飾品", player.trinket)
+        print()
+
+    # ===== 套裝共鳴 =====
+    active_bonuses = player.active_set_bonuses() if hasattr(player, "active_set_bonuses") else []
+    if active_bonuses:
+        _console.print("[bold magenta]套裝共鳴：[/bold magenta]")
+        for bonus in active_bonuses:
+            print(f"  ◆ {bonus['name']} ({bonus['count']}/{bonus['required']} 件)：{bonus['desc']}")
         print()
 
     # ===== 遺物 / 被動 =====
