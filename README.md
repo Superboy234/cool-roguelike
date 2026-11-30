@@ -4,11 +4,11 @@
 
 ## 特色
 
-- 隨機路線、八種事件、營火、寶箱、商店與首領。
-- 回合戰鬥搭配即時 QTE、技能、元素、狀態效果與遺物。
-- 多種職業、裝備詞綴、升級選擇與永久成長。
+- 隨機路線、八種事件、營火（休息／鍛造強化）、寶箱、商店（購買／變賣裝備）與首領。
+- 回合戰鬥搭配即時 QTE、技能、武器元素相剋、狀態效果與遺物。
+- 六大職業差異化成長率與專屬被動、裝備詞綴、4 組 2 件套裝共鳴、裝備分解與強化（最高 `+5`）、升級選擇與 Meta 成就永久成長。
 - 獨立存檔槽、種子、路線紀錄、檢查點暫存續玩及存檔失敗重試。
-- 可無終端執行的戰鬥與探索引擎，介面透過行動、事件及請求交換資料。
+- 可無終端執行的戰鬥、探索與職業建構引擎，介面透過行動、事件及請求交換資料。
 
 ## 開始遊玩
 
@@ -26,7 +26,7 @@ python -m venv .venv
 
 macOS／Linux 可用 `.venv/bin/python` 執行相同指令；POSIX 即時輸入後端尚未實機驗證。
 
-選路時輸入數字，或使用 `M` 查看角色與物品欄（`M` 內再輸入 `I` 可比較並手動換裝）、`P` 喝藥水、`H` 查看紀錄、`S` 暫存檢查點離開、`?` 查看說明、`Q` 撤退結算。戰鬥中的 `A/S/D/H/I/R` 分別為攻擊、技能、防禦、藥水、分析及逃跑；部分遭遇不可逃跑。QTE 使用 Enter。
+選路時輸入數字，或使用 `M` 查看角色、鍛造素材與套裝共鳴（`M` 內再輸入 `I` 可比較、按 `E` 手動換裝或按 `D` 分解為鍛造素材）、`P` 喝藥水、`H` 查看紀錄、`S` 暫存檢查點離開、`?` 查看說明、`Q` 撤退結算。營火可選 `3` 消耗素材鍛造強化已裝備武器／護甲／飾品；商店可按 `S` 變賣背包裝備（身上 0 金幣且背包有裝備亦可入店變賣）。戰鬥中的 `A/S/D/H/I/R` 分別為攻擊、技能、防禦、藥水、分析及逃跑；部分遭遇不可逃跑。QTE 使用 Enter。
 
 ```powershell
 python main.py --help
@@ -40,11 +40,11 @@ python main.py --slot another --save-dir saves --debug
 ```powershell
 python -X utf8 -m unittest discover -s tests -q
 python -m compileall -q -l .
-python -m compileall -q roguelike tests
+python -m compileall -q roguelike tests scripts
 python -X utf8 tests/manual_combat.py full
 ```
 
-目前有 86 項測試；最後一條指令會啟動使用臨時存檔的互動驗證流程。Windows 已實際驗證 QTE、戰鬥、探索、獎勵、商店、檢查點續玩與結算。
+目前有 90 項測試；最後一條指令會啟動使用臨時存檔的互動驗證流程。v0.2.0 已於 Windows 實機驗證 QTE、戰鬥、探索、獎勵、營火鍛造、商店買賣、背包分解換裝、套裝共鳴、職業成長與成就閉環、檢查點續玩及結算。
 
 在 Windows 建置可攜 EXE：安裝 `requirements-build.txt` 後執行 `powershell -ExecutionPolicy Bypass -File scripts/build_windows.ps1`。輸出 EXE、ZIP 與 SHA256 校驗檔位於 `artifacts/windows/`，不加入 Git。這是主控台遊戲，建置時須保留 console。
 
@@ -52,10 +52,10 @@ python -X utf8 tests/manual_combat.py full
 
 | 目錄 | 責任 |
 | --- | --- |
-| `roguelike/domain/` | 角色、戰鬥、探索、房間、事件與獎勵規則 |
+| `roguelike/domain/` | 角色、職業、裝備與套裝、戰鬥、探索、房間、事件、獎勵與永久進度規則 |
 | `roguelike/application/` | 單局生命週期與結算 |
-| `roguelike/infrastructure/` | JSON 存檔、QTE 即時輸入與亂數範圍 |
-| `roguelike/ui/` | 終端選擇、顯示及事件文字 |
+| `roguelike/infrastructure/` | JSON 存檔、檢查點、QTE 即時輸入與亂數範圍 |
+| `roguelike/ui/` | 終端選擇、職業／背包顯示、Meta 商店及事件文字 |
 | `tests/` | 回歸、整合與手動驗證入口 |
 
 完整契約與限制請參閱 [專案指引](docs/PROJECT_GUIDE.md)，貢獻規範見 [AGENTS.md](AGENTS.md)。
