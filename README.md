@@ -1,3 +1,10 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/hero-dark.webp">
+  <img src="docs/media/hero-light.webp" width="100%" alt="深淵遠征 Cool Roguelike：一條條戰鬥節奏條往下疊成深淵，中央是金色判定區，最上層旁寫著「抓準時機！」。左側以文字列出第 2 到 5 層的房間，更深的樓層以色塊表示。標語：100 層地城、時機戰鬥、永久成長。">
+</picture>
+
+<sub>圖中房間取自自動試玩的示範局（種子 42），深淵畫面為示意。</sub>
+
 **繁體中文** | [English](README.en.md)
 
 # 深淵遠征 · Cool Roguelike
@@ -11,6 +18,10 @@
 一款以繁體中文終端介面（TUI）打造的 Python Roguelike 地城冒險遊戲：探索隨機分支路線、在回合制戰鬥中掌握即時 QTE（Action Command）時機、搭配六大職業、裝備鍛造與套裝共鳴，透過跨局 Meta 永久成長挑戰 100 層深淵。內建零終端依賴的無頭（Headless）戰鬥與探索引擎，並提供免安裝 Windows x64 可攜版執行檔。
 
 > **English Summary** — *Cool Roguelike (Abyss Expedition)* is a Traditional Chinese terminal roguelike built with Python 3.10+ and Rich. It combines turn-based RPG dungeon crawling (100 floors, bosses every 5 floors, 8 random events) with real-time QTE action commands, 6 distinct classes, elemental weaknesses, equipment forging (up to `+5`) and 2-piece set bonuses, meta-progression unlocks, deterministic seeded runs, mid-run checkpoint saves, and a clean-architecture headless combat & exploration engine. Portable Windows x64 `.exe` builds are available in Releases. Full English documentation: [README.en.md](README.en.md).
+
+<a href="docs/media/promo.mp4"><img src="docs/media/promo-preview.webp" width="100%" alt="動畫預覽：圓點掃過節奏條，在金色區按下 Enter 命中，節奏條隨即展開成一百層的深淵，經過蓄力、連打、平衡、路徑四種技能挑戰後一路下墜到第 100 層。"></a>
+
+<sub>點圖觀看有聲完整版。戰鬥、技能與百層路線剪輯自兩段自動操作的示範局（種子 42）與技能示範，節奏條與部分血條依遊戲程式重繪，深淵畫面為示意。</sub>
 
 ## 目錄
 

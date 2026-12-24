@@ -1,3 +1,10 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/hero-dark.webp">
+  <img src="docs/media/hero-light.webp" width="100%" alt="Cool Roguelike (Abyss Expedition): combat timing bars stacked into a pit with the gold target zone down the middle and the prompt &quot;Catch the moment!&quot; beside the top bar. Rooms of floors 2 to 5 are listed on the left, deeper floors as coloured marks. Tagline: 100-floor dungeon, timing combat, permanent progression.">
+</picture>
+
+<sub>Rooms shown come from an automated demo run (seed 42); the pit is an illustration.</sub>
+
 [繁體中文](README.md) | **English**
 
 # Abyss Expedition · Cool Roguelike
@@ -11,6 +18,10 @@
 A terminal-based **Python Roguelike** (`深淵遠征 · Cool Roguelike`) with a Traditional Chinese TUI built on **Rich**. Explore procedurally branched dungeon routes, time real-time **QTE (Action Command)** strikes in turn-based RPG combat, build across 6 distinct classes with equipment forging and 2-piece set bonuses, and climb toward Floor 100 with permanent meta-progression. Powered by a zero-terminal-dependency **headless combat and exploration engine**, with standalone portable **Windows x64** builds available.
 
 > **Note on in-game language**: The interactive terminal UI, narrative events, and item text are written in Traditional Chinese (`繁體中文`). The domain engine architecture, tests, and CLI flags are straightforward to read and reuse from Python.
+
+<a href="docs/media/promo.mp4"><img src="docs/media/promo-preview.webp" width="100%" alt="Animated preview: a dot sweeps across a timing bar, Enter is pressed in the gold zone, and the bar unfolds into a hundred-floor pit. The camera passes four skill challenges (charge, mash, balance, path), then falls to floor 100."></a>
+
+<sub>Click for the full film with sound. Combat, skills and the 100-floor route are edited from two automated demo runs (seed 42) and skill demos; timing bars and some HP bars are redrawn from the game's code, and the pit is an illustration.</sub>
 
 ## Table of Contents
 
